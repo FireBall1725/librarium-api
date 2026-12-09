@@ -56,9 +56,17 @@ const ownershipRank = `CASE o.ownership
 func bookScopeCTE(libraryArg, callerArg int) string {
 	personal := ""
 	if callerArg > 0 {
+		// `wishlist`, not `wishlist_items`: migration 000025 replaced the old
+		// table with the one that holds both book-linked and free-text wishes,
+		// copied the rows across, and nothing has written `wishlist_items`
+		// since. Pointing this arm at the legacy table meant it could only ever
+		// return rows left over from before that migration, so a book on the
+		// wishlist never appeared under `?own=wishlist` and the facet always
+		// read zero. Free-text rows are excluded here because an entry with no
+		// `book_id` is not a book this query can return.
 		personal = fmt.Sprintf(`
         UNION ALL
-        SELECT w.book_id, '%s' FROM wishlist_items w
+        SELECT w.book_id, '%s' FROM wishlist w
         WHERE w.user_id = $%d AND w.book_id IS NOT NULL
         UNION ALL
         SELECT s.book_id, '%s' FROM ai_suggestions s

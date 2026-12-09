@@ -365,7 +365,7 @@ func (r *SeriesRepo) DemoteUnheldVolumes(ctx context.Context, volumeIDs []uuid.U
 		   AND NOT EXISTS (SELECT 1 FROM book_editions e WHERE e.book_id = b.id)
 		   AND NOT EXISTS (SELECT 1 FROM user_books ub WHERE ub.book_id = b.id)
 		   AND NOT EXISTS (SELECT 1 FROM list_books lb WHERE lb.book_id = b.id)
-		   AND NOT EXISTS (SELECT 1 FROM wishlist_items w WHERE w.book_id = b.id)
+		   AND NOT EXISTS (SELECT 1 FROM wishlist w WHERE w.book_id = b.id)
 		   AND NOT EXISTS (SELECT 1 FROM book_contents bc
 		                    WHERE bc.container_id = b.id OR bc.contained_id = b.id)`,
 		volumeIDs)
