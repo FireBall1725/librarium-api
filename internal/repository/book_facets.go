@@ -281,8 +281,17 @@ func (r *BookRepo) Facets(
 		mFav = fmt.Sprintf(`COALESCE(x.is_favorite, false) = ANY(%s)`, arg(sel.Favourites))
 	}
 
-	// Every flag except the dimension's own.
-	others := func(skip string) string {
+	// Every flag except the given dimensions.
+	//
+	// The ownership facet deliberately skips `lib`. A wishlist book is not in a
+	// library and never will be, so a library filter applied to that dimension
+	// counts the arm away entirely and the facet reads "wishlist 0" next to a
+	// list of wishlist books — which is exactly what both shipped clients
+	// report, because both send `lib=` without being asked. Ownership is a
+	// grouping of the caller's whole set, not of one library's shelf; the other
+	// dimensions stay library-scoped so the page still narrows when a library
+	// is chosen.
+	others := func(skip ...string) string {
 		all := map[string]string{
 			"own": "f.m_own",
 			"lib": "f.m_lib", "status": "f.m_status", "type": "f.m_type",
@@ -290,9 +299,13 @@ func (r *BookRepo) Facets(
 			"location": "f.m_location",
 			"rating":   "f.m_rating", "my_rating": "f.m_my_rating", "fav": "f.m_fav",
 		}
+		skipping := make(map[string]bool, len(skip))
+		for _, s := range skip {
+			skipping[s] = true
+		}
 		parts := make([]string, 0, 10)
 		for k, v := range all {
-			if k != skip {
+			if !skipping[k] {
 				parts = append(parts, v)
 			}
 		}
@@ -398,7 +411,7 @@ ORDER BY 1, 4 DESC, 3`,
 		scopeSQL, textWhere, interCTE, avgRatingCTE("$1"),
 		mOwn, mLib, mStatus, mType, mGenre, mTag, mShelf, mLocation,
 		mRating, mMyRating, mFav,
-		others("own"),
+		others("own", "lib"),
 		others("lib"), others("status"), others("type"),
 		others("genre"), others("tag"), others("shelf"), others("location"),
 		others("rating"), others("my_rating"), others("fav"))
